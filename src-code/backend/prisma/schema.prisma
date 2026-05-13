@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("client")
+  avatar    String?
+  bio       String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  managedProjects Project[]    @relation("ProjectManager")
+  teamProjects    TeamMember[]
+  documents       Document[]
+  quotes          Quote[]
+  createdUpdates  ProjectUpdate[] @relation("UpdateCreator")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  location    String
+  budget      Float
+  status      String   @default("planning")
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  managerId String
+  manager   User   @relation("ProjectManager", fields: [managerId], references: [id])
+
+  team      TeamMember[]
+  documents Document[]
+  updates   ProjectUpdate[]
+  quotes    Quote[]
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  role      String   @default("member")
+  joinedAt  DateTime @default(now())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  userId     String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  assignedBy String
+
+  @@unique([projectId, userId])
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  name      String
+  type      String
+  url       String
+  size      Int
+  uploadedAt DateTime @default(now())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  uploadedBy String
+  user       User   @relation(fields: [uploadedBy], references: [id])
+}
+
+model ProjectUpdate {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdBy String
+  creator   User   @relation("UpdateCreator", fields: [createdBy], references: [id])
+}
+
+model Quote {
+  id        String   @id @default(cuid())
+  amount    Float
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  validUntil DateTime
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdBy String
+  creator   User   @relation(fields: [createdBy], references: [id])
+}
